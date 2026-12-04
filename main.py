@@ -26,12 +26,15 @@ current_road_offset = 0
 offset_step = 5
 PLAYFIELD_W = WIDTH - road_w
 
-obj_spawn_c = 5
+obj_spawn_chance = 5
 
 ingame_time = 0
 difficulty = 0
+difficulty_max = 250
 points = 0
+points_record = 0
 font = pg.font.Font("freesansbold.ttf", 20)
+font_crashed = pg.font.Font("freesansbold.ttf", 80)
 
 
 class RoadSegment():
@@ -39,7 +42,7 @@ class RoadSegment():
         self.width = width
         self.rect = Rect((WIDTH / 2 - width / 2) + x, y, width, height)
         self.side = roadside_img_lib[random.randint(0,len(roadside_img_lib)-1)]
-
+        self.obj_spawnpoint_x = 0
         self.spawned_object = None
         self.onscreen = False
 
@@ -51,7 +54,7 @@ class RoadSegment():
 
         if not self.onscreen and self.rect.y > 40 and self.rect.y < HEIGHT-100:
             self.onscreen = True
-            if random.randint(0, obj_spawn_c) == 1:
+            if random.randint(0, obj_spawn_chance) == 1:
                 self.obj_spawnpoint_x = random.randint(1, WIDTH-100)
                 if SCREEN.get_at((self.obj_spawnpoint_x,self.rect.y)) == color_grass:
                     self.spawned_object = nature_img_lib[random.randint(0, len(nature_img_lib) - 1)]
@@ -59,31 +62,42 @@ class RoadSegment():
         if self.spawned_object != None:
             SCREEN.blit(self.spawned_object, (self.obj_spawnpoint_x-self.spawned_object.get_width()/2, self.rect.y))
 
-#initial road
+
 road_array = []
-for i in range(40):
-    road_array.append(RoadSegment(0,HEIGHT-i*ROAD_H, road_w + random.randint(0, road_w_weight) - difficulty, ROAD_H))
-###
-
-
 clock = pg.time.Clock()
+
 Game = True
 Running = True
+first_run = True
 while Game:
-
     for event in pg.event.get():
         if event.type == pg.QUIT:
             Game = False
             break
 
+    #resetting run
+    if first_run:
+        first_run = False
+        road_array.clear()
+        for i in range(40):
+            road_array.append(
+                RoadSegment(0, HEIGHT - i * ROAD_H, road_w + random.randint(0, road_w_weight) - difficulty, ROAD_H))
+        car_img = car_img_lib[0]
+        car_pos_x = WIDTH / 2 - car_img.get_width() / 2
+        points = 0
+        scroll_speed = 25
+        current_road_offset = 0
+    ###
+
+    #clock
     ingame_time += 1
     if ingame_time % 20 == 0:
-        if difficulty < 200:
+        if difficulty < difficulty_max:
             difficulty += 1
         if Running:
             points += 1
     clock.tick(FPS)
-
+    ###
 
     #keyboard inputs
     keys = pg.key.get_pressed()
@@ -93,6 +107,9 @@ while Game:
     if keys[pg.K_d] and Running:
         car_img = car_img_lib[2]
         car_pos_x += car_turn_speed
+    if keys[pg.K_SPACE] and not Running:
+        Running = True
+        first_run = True
     if keys[pg.K_ESCAPE]:
         Game = False
 
@@ -100,6 +117,7 @@ while Game:
     if keys[pg.K_a] or keys[pg.K_d]:
         car_img = car_img_lib[0]
     ###
+
 
     car_pos = (car_pos_x, car_pos_y)
 
@@ -130,21 +148,21 @@ while Game:
         road.update()
     ###
 
-
-    if SCREEN.get_at((car_pos_x,car_pos_y)) != color_road:
+    #collision
+    if (SCREEN.get_at((car_pos_x+25,car_pos_y)) != color_road
+    or SCREEN.get_at((car_pos_x+car_img.get_width()-25, car_pos_y)) != color_road):
         Running = False
         scroll_speed = 0
-    if SCREEN.get_at((car_pos_x+car_img.get_width(), car_pos_y)) != color_road:
-        Running = False
-        scroll_speed = 0
-
+        points_record = points
+    ###
 
     SCREEN.blit(car_img, car_pos)
-    SCREEN.blit(font.render("Points: "+ str(points), True, (0,0,0), (255,255,255)))
-
+    SCREEN.blit(font.render("Points: "+ str(points), True, color_white, color_black))
+    SCREEN.blit(font.render("Record: " + str(points_record), True, color_white, color_black),(0,25))
+    if not Running:
+     SCREEN.blit(font_crashed.render("CRASHED!", True, color_red, color_black),(400,300))
 
     pg.display.update()
-
 
 pg.quit()
 sys.exit()

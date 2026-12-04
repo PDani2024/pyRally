@@ -12,6 +12,8 @@ nature_img_lib = [u.scale_img(u.pg.image.load('img/NATURE1.png'),0.4),
 
 color_road = (31, 34, 37)
 color_grass = (44,146,35)
-
+color_red = (255,0,0)
+color_white = (255,255,255)
+color_black = (0,0,0)
 
 
