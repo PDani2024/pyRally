@@ -2,9 +2,10 @@ import pygame as pg
 from textures import *
 import random, sys
 
-Rect = pg.Rect
+
 pg.init()
 
+Rect = pg.Rect
 pg.display.set_caption('pyRally')
 WIDTH, HEIGHT = 1200, 800
 SCREEN = pg.display.set_mode((WIDTH, HEIGHT))
@@ -13,7 +14,9 @@ FPS = 60
 car_img = car_img_lib[0]
 car_pos_x = WIDTH/2-car_img.get_width()/2
 car_pos_y = 700
+car_pos = (car_pos_x, car_pos_y)
 car_turn_speed = 7
+car_color_id = 0
 
 scroll_speed = 25
 ROAD_H = 25
@@ -25,8 +28,7 @@ new_road_offset = 0
 current_road_offset = 0
 offset_step = 5
 PLAYFIELD_W = WIDTH - road_w
-
-obj_spawn_chance = 5
+obj_spawn_chance = 1
 
 ingame_time = 0
 difficulty = 0
@@ -63,104 +65,154 @@ class RoadSegment():
             SCREEN.blit(self.spawned_object, (self.obj_spawnpoint_x-self.spawned_object.get_width()/2, self.rect.y))
 
 
+
+
 road_array = []
 clock = pg.time.Clock()
 
 Game = True
-Running = True
-first_run = True
+Race = False
+Menu = True
+new_run = True
+
+car_img_lib = car_img_full_lib[0]
+
 while Game:
     for event in pg.event.get():
         if event.type == pg.QUIT:
             Game = False
             break
 
-    #resetting run
-    if first_run:
-        first_run = False
-        road_array.clear()
-        for i in range(40):
-            road_array.append(
-                RoadSegment(0, HEIGHT - i * ROAD_H, road_w + random.randint(0, road_w_weight) - difficulty, ROAD_H))
+    ######## MENU LOGIC ##########
+    while Menu:
+        for event in pg.event.get():
+            if event.type == pg.QUIT:
+                Game = False
+                break
+
+        keys = pg.key.get_just_released()
+        if keys[pg.K_a]:
+            if car_color_id > 0:
+                car_color_id -= 1
+                car_img_lib = car_img_full_lib[car_color_id]
+        if keys[pg.K_d]:
+            if car_color_id < 4:
+                car_color_id += 1
+                car_img_lib = car_img_full_lib[car_color_id]
+        if keys[pg.K_SPACE]:
+            Race = True
+            Menu = False
+            new_run = True
+        if keys[pg.K_ESCAPE]:
+            Game = False
+            break
         car_img = car_img_lib[0]
-        car_pos_x = WIDTH / 2 - car_img.get_width() / 2
-        points = 0
-        scroll_speed = 25
-        current_road_offset = 0
-    ###
+        SCREEN.blit(car_img, car_pos)
+        pg.display.update()
+    ###########################
 
-    #clock
-    ingame_time += 1
-    if ingame_time % 20 == 0:
-        if difficulty < difficulty_max:
-            difficulty += 1
-        if Running:
-            points += 1
-    clock.tick(FPS)
-    ###
+    ###### RACE LOGIC #########
+    while Race:
+        for event in pg.event.get():
+            if event.type == pg.QUIT:
+                Game = False
+                break
 
-    #keyboard inputs
-    keys = pg.key.get_pressed()
-    if keys[pg.K_a] and Running:
-        car_img = car_img_lib[1]
-        car_pos_x -= car_turn_speed
-    if keys[pg.K_d] and Running:
-        car_img = car_img_lib[2]
-        car_pos_x += car_turn_speed
-    if keys[pg.K_SPACE] and not Running:
-        Running = True
-        first_run = True
-    if keys[pg.K_ESCAPE]:
-        Game = False
+        #resetting run
+        if new_run:
+            new_run = False
+            road_array.clear()
+            for i in range(40):
+                road_array.append(
+                    RoadSegment(0, HEIGHT - i * ROAD_H, road_w + random.randint(0, road_w_weight) - difficulty, ROAD_H))
+            car_img = car_img_lib[0]
+            car_pos_x = WIDTH / 2 - car_img.get_width() / 2
+            points = 0
+            scroll_speed = 25
+            current_road_offset = 0
+            new_road_offset = 0
+            difficulty = 0
+        ###
 
-    keys = pg.key.get_just_released()
-    if keys[pg.K_a] or keys[pg.K_d]:
-        car_img = car_img_lib[0]
-    ###
-
-
-    car_pos = (car_pos_x, car_pos_y)
-
-    pg.draw.rect(SCREEN, color_grass, (0,0,WIDTH, HEIGHT))
+        #clock
+        ingame_time += 1
+        if ingame_time % 20 == 0:
+            if difficulty < difficulty_max:
+                difficulty += 1
+            if Race:
+                points += 1
+        clock.tick(FPS)
+        ###
 
 
-    #getting how long the curve of the road is
-    if random.randint(0,50) == 1:
-        new_road_offset = random.randint(round((PLAYFIELD_W/2)*-1),round(PLAYFIELD_W/2))
+        #keyboard inputs
+        keys = pg.key.get_pressed()
+        if keys[pg.K_a] and Race:
+            car_img = car_img_lib[1]
+            car_pos_x -= car_turn_speed
+        if keys[pg.K_d] and Race:
+            car_img = car_img_lib[2]
+            car_pos_x += car_turn_speed
+        if keys[pg.K_SPACE] and not Race:
+            Race = True
+            new_run = True
+        if keys[pg.K_ESCAPE]:
+            Menu = True
+            Race = False
 
-    if current_road_offset < new_road_offset:
-        current_road_offset += offset_step
-        if current_road_offset > new_road_offset:
-            current_road_offset = new_road_offset
+        keys = pg.key.get_just_released()
+        if keys[pg.K_a] or keys[pg.K_d]:
+            car_img = car_img_lib[0]
+        ###
 
-    if current_road_offset > new_road_offset:
-        current_road_offset -= offset_step
+
+        car_pos = (car_pos_x, car_pos_y)
+
+        pg.draw.rect(SCREEN, color_grass, (0,0,WIDTH, HEIGHT))
+
+
+        #getting how long the curve of the road is
+        if random.randint(0,50) == 1:
+            new_road_offset = random.randint(round((PLAYFIELD_W/2)*-1),round(PLAYFIELD_W/2))
+
         if current_road_offset < new_road_offset:
-            current_road_offset = new_road_offset
-    ###
+            current_road_offset += offset_step
+            if current_road_offset > new_road_offset:
+                current_road_offset = new_road_offset
 
-    #adding new road segment/removing old one
-    for road in road_array:
-        if road.rect.y >= ROAD_END_Y:
-            road_array.append(RoadSegment(current_road_offset, ROAD_SPAWN_Y, road_w+random.randint(0,road_w_weight)-difficulty, ROAD_H))
-            road_array.remove(road)
+        if current_road_offset > new_road_offset:
+            current_road_offset -= offset_step
+            if current_road_offset < new_road_offset:
+                current_road_offset = new_road_offset
+        ###
 
-        road.update()
-    ###
+        #adding new road segment/removing old one
+        for road in road_array:
+            if road.rect.y >= ROAD_END_Y:
+                road_array.append(RoadSegment(current_road_offset, ROAD_SPAWN_Y, road_w+random.randint(0,road_w_weight)-difficulty, ROAD_H))
+                road_array.remove(road)
 
-    #collision
-    if (SCREEN.get_at((car_pos_x+25,car_pos_y)) != color_road
-    or SCREEN.get_at((car_pos_x+car_img.get_width()-25, car_pos_y)) != color_road):
-        Running = False
-        scroll_speed = 0
-        points_record = points
-    ###
+            road.update()
+        ###
 
-    SCREEN.blit(car_img, car_pos)
-    SCREEN.blit(font.render("Points: "+ str(points), True, color_white, color_black))
-    SCREEN.blit(font.render("Record: " + str(points_record), True, color_white, color_black),(0,25))
-    if not Running:
-     SCREEN.blit(font_crashed.render("CRASHED!", True, color_red, color_black),(400,300))
+        #collision
+        if (SCREEN.get_at((car_pos_x+25,car_pos_y)) != color_road
+        or SCREEN.get_at((car_pos_x+car_img.get_width()-25, car_pos_y)) != color_road):
+            Race = False
+            Menu = True
+            scroll_speed = 0
+            if points > points_record:
+                points_record = points
+        ###
+
+        SCREEN.blit(car_img, car_pos)
+        SCREEN.blit(font.render("Points: "+ str(points), True, color_white, color_black))
+        SCREEN.blit(font.render("Record: " + str(points_record), True, color_white, color_black),(0,25))
+        if not Race:
+         SCREEN.blit(font_crashed.render("CRASHED!", True, color_red, color_black),(400,300))
+
+        pg.display.update()
+        ################################
 
     pg.display.update()
 
