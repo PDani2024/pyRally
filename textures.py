@@ -4,6 +4,8 @@ def scale_img(img,factor):
     size = round(img.get_width()*factor), round(img.get_height()*factor)
     return pg.transform.scale(img,size)
 
+img_totaled = pg.image.load('img/Totaled.png')
+
 car_img_lib1 =  [scale_img(pg.image.load('img/CAR1_M.png'),0.4),
                  scale_img(pg.image.load('img/CAR1_L.png'),0.4),
                  scale_img(pg.image.load('img/CAR1_R.png'),0.4),]

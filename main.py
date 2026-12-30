@@ -35,8 +35,8 @@ difficulty = 0
 difficulty_max = 250
 points = 0
 points_record = 0
-font = pg.font.Font("freesansbold.ttf", 20)
-font_crashed = pg.font.Font("freesansbold.ttf", 80)
+font_20 = pg.font.Font("freesansbold.ttf", 20)
+font_40 = pg.font.Font("freesansbold.ttf", 40)
 
 
 class RoadSegment():
@@ -65,17 +65,17 @@ class RoadSegment():
             SCREEN.blit(self.spawned_object, (self.obj_spawnpoint_x-self.spawned_object.get_width()/2, self.rect.y))
 
 
-
-
 road_array = []
 clock = pg.time.Clock()
 
 Game = True
 Race = False
+Crash = False
 Menu = True
 new_run = True
 
 car_img_lib = car_img_full_lib[0]
+default_car_pos_x = WIDTH / 2 - car_img.get_width() / 2
 
 while Game:
     for event in pg.event.get():
@@ -89,6 +89,25 @@ while Game:
             if event.type == pg.QUIT:
                 Game = False
                 break
+
+        if new_run:
+            new_run = False
+            points = 0
+            scroll_speed = 25
+            current_road_offset = 0
+            new_road_offset = 0
+            difficulty = 0
+            pg.draw.rect(SCREEN, color_grass, (0, 0, WIDTH, HEIGHT))
+            road_array.clear()
+            for i in range(40):
+                road_array.append(
+                    RoadSegment(0, HEIGHT - i * ROAD_H, road_w + random.randint(0, road_w_weight) - difficulty, ROAD_H))
+
+            for road in road_array:
+                road.update()
+
+            car_img = car_img_lib[0]
+            car_pos_x = default_car_pos_x
 
         keys = pg.key.get_just_released()
         if keys[pg.K_a]:
@@ -106,9 +125,16 @@ while Game:
         if keys[pg.K_ESCAPE]:
             Game = False
             break
+
         car_img = car_img_lib[0]
         SCREEN.blit(car_img, car_pos)
+
+        #ide jön a főmenü szövege
+
+
+
         pg.display.update()
+        clock.tick(FPS)
     ###########################
 
     ###### RACE LOGIC #########
@@ -121,17 +147,18 @@ while Game:
         #resetting run
         if new_run:
             new_run = False
-            road_array.clear()
-            for i in range(40):
-                road_array.append(
-                    RoadSegment(0, HEIGHT - i * ROAD_H, road_w + random.randint(0, road_w_weight) - difficulty, ROAD_H))
-            car_img = car_img_lib[0]
-            car_pos_x = WIDTH / 2 - car_img.get_width() / 2
             points = 0
             scroll_speed = 25
             current_road_offset = 0
             new_road_offset = 0
             difficulty = 0
+            road_array.clear()
+            for i in range(40):
+                road_array.append(
+                    RoadSegment(0, HEIGHT - i * ROAD_H, road_w + random.randint(0, road_w_weight) - difficulty, ROAD_H))
+            car_img = car_img_lib[0]
+            car_pos_x = default_car_pos_x
+
         ###
 
         #clock
@@ -156,11 +183,12 @@ while Game:
         if keys[pg.K_SPACE] and not Race:
             Race = True
             new_run = True
+
+
+        keys = pg.key.get_just_released()
         if keys[pg.K_ESCAPE]:
             Menu = True
             Race = False
-
-        keys = pg.key.get_just_released()
         if keys[pg.K_a] or keys[pg.K_d]:
             car_img = car_img_lib[0]
         ###
@@ -199,22 +227,45 @@ while Game:
         if (SCREEN.get_at((car_pos_x+25,car_pos_y)) != color_road
         or SCREEN.get_at((car_pos_x+car_img.get_width()-25, car_pos_y)) != color_road):
             Race = False
-            Menu = True
+            Crash = True
             scroll_speed = 0
             if points > points_record:
                 points_record = points
         ###
 
         SCREEN.blit(car_img, car_pos)
-        SCREEN.blit(font.render("Points: "+ str(points), True, color_white, color_black))
-        SCREEN.blit(font.render("Record: " + str(points_record), True, color_white, color_black),(0,25))
-        if not Race:
-         SCREEN.blit(font_crashed.render("CRASHED!", True, color_red, color_black),(400,300))
+        SCREEN.blit(font_20.render("Points: "+ str(points), True, color_white, color_black))
+        SCREEN.blit(font_20.render("Record: " + str(points_record), True, color_white, color_black),(0,25))
 
         pg.display.update()
         ################################
 
+    ###CAR CRASHED SCREEN ##########
+    while Crash:
+        for event in pg.event.get():
+            if event.type == pg.QUIT:
+                Game = False
+                break
+
+        #SCREEN.blit(font_80.render("CRASHED!", True, color_red, color_black), (400, 300))
+        SCREEN.blit(img_totaled,(WIDTH/2-img_totaled.get_width()/2,HEIGHT/2-img_totaled.get_height()/2))
+
+        keys = pg.key.get_just_released()
+        if keys[pg.K_SPACE]:
+            Menu = True
+            Crash = False
+            new_run = True
+        if keys[pg.K_ESCAPE]:
+            Game = False
+            break
+
+
+        clock.tick(FPS)
+        pg.display.update()
+
+
     pg.display.update()
+    ###################################
 
 pg.quit()
 sys.exit()
